@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>竞品对标分析 - 海外VOC用户声音洞察平台</title>
+    <style>
+        :root {
+            --hisense-color: #00AAA6;
+            --apple-bg: #f5f5f7;
+            --sidebar-color: #ffffff;
+            --text-primary: #1d1d1f;
+            --text-secondary: #86868b;
+            --border-color: #d2d2d7;
+            --pos-color: #34c759;
+            --neg-color: #ff3b30;
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        body, html {
+            margin: 0; padding: 0; height: 100%;
+            font-family: -apple-system, "SF Pro SC", "PingFang SC", sans-serif;
+            background-color: var(--apple-bg); color: var(--text-primary);
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .layout { display: flex; height: 100vh; }
+
+        /* --- 侧边栏 (仅展开竞品对标分析) --- */
+        .sidebar { width: 260px; background: var(--sidebar-color); border-right: 1px solid var(--border-color); display: flex; flex-direction: column; flex-shrink: 0; }
+        .brand-header { padding: 32px 24px; display: flex; flex-direction: column; border-bottom: 1px solid #f2f2f2; }
+        .brand-main-title { font-size: 22px; font-weight: 700; color: var(--hisense-color); line-height: 1.1; }
+        .brand-sub-title { font-size: 13px; color: var(--text-secondary); margin-top: 6px; }
+
+        .nav-container { flex: 1; padding: 20px 12px; overflow-y: auto; }
+        .menu-group { margin-bottom: 8px; }
+        .menu-trigger { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-radius: 10px; cursor: pointer; font-size: 14px; font-weight: 500; color: var(--text-primary); }
+        .chevron { width: 8px; height: 8px; border-right: 1.5px solid var(--text-secondary); border-bottom: 1.5px solid var(--text-secondary); transform: rotate(-45deg); transition: var(--transition); }
+        .active .chevron { transform: rotate(45deg); }
+        .sub-menu { max-height: 0; overflow: hidden; transition: var(--transition); padding-left: 8px; }
+        .active .sub-menu { max-height: 500px; margin-top: 4px; }
+        .sub-item { padding: 10px 16px 10px 32px; font-size: 13px; color: var(--text-secondary); border-radius: 8px; cursor: pointer; }
+        .sub-item.active { color: var(--hisense-color); background: rgba(0, 170, 166, 0.08); font-weight: 600; }
+
+        /* --- 主内容区 --- */
+        .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+        .header { height: 64px; background: rgba(255, 255, 255, 0.8); backdrop-filter: blur(20px); border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; padding: 0 32px; flex-shrink: 0; }
+        .breadcrumb { font-size: 13px; color: var(--text-secondary); }
+
+        /* --- 筛选器组 --- */
+        .filter-bar { background: #fff; padding: 16px 32px; border-bottom: 1px solid var(--border-color); display: flex; flex-wrap: wrap; gap: 12px; }
+        .filter-item { display: flex; flex-direction: column; gap: 4px; }
+        .filter-item label { font-size: 10px; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; }
+        .filter-select { padding: 6px 10px; border-radius: 6px; border: 1px solid var(--border-color); font-size: 12px; outline: none; min-width: 130px; }
+
+        /* --- 功能点滑块切换 --- */
+        .toggle-container { padding: 20px 32px; display: flex; justify-content: center; background: #fff; border-bottom: 1px solid var(--border-color); }
+        .segmented-control { background: #e5e5e7; padding: 2px; border-radius: 12px; display: flex; width: 440px; position: relative; }
+        .segment { flex: 1; padding: 8px 0; font-size: 13px; font-weight: 600; text-align: center; cursor: pointer; position: relative; z-index: 2; transition: 0.3s; color: var(--text-secondary); }
+        .segment.active { color: var(--text-primary); }
+        .slider { position: absolute; height: 32px; width: 218px; background: #fff; border-radius: 10px; top: 2px; left: 2px; transition: var(--transition); box-shadow: 0 2px 8px rgba(0,0,0,0.1); z-index: 1; }
+
+        /* --- 对标表格区域 (参考 Source 1 & 2) --- */
+        .viewport { flex: 1; padding: 32px; overflow-y: auto; }
+        .comp-card { background: #fff; border-radius: 16px; border: 1px solid var(--border-color); overflow: hidden; }
+        .comp-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+        .comp-table th, .comp-table td { border: 1px solid #f2f2f2; padding: 16px; text-align: left; }
+        
+        .row-header { background: #fafafa; font-size: 11px; color: var(--text-secondary); font-weight: 700; width: 140px; }
+        .product-info-cell { text-align: center !important; }
+        .product-img { width: 100px; height: 60px; background: #f5f5f7; border-radius: 8px; margin-bottom: 10px; object-fit: contain; }
+        .star-rating { color: #faad14; font-size: 14px; }
+
+        /* 属性分析标签样式 (参考 Source 2) */
+        .tag-box { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; font-size: 12px; }
+        .tag-bar-bg { flex: 1; height: 6px; background: #f0f0f2; border-radius: 3px; margin: 0 10px; overflow: hidden; }
+        .tag-bar-pos { height: 100%; background: var(--pos-color); }
+        .tag-bar-neg { height: 100%; background: var(--neg-color); }
+        .section-divider { background: #f5f5f7; padding: 8px 16px; font-size: 11px; font-weight: 700; color: var(--hisense-color); border-bottom: 1px solid var(--border-color); }
+    </style>
+</head>
+<body>
+
+<div class="layout">
+    <aside class="sidebar">
+        <div class="brand-header">
+            <div class="brand-main-title">海外VOC</div>
+            <div class="brand-sub-title">用户声音洞察平台</div>
+        </div>
+        <nav class="nav-container">
+            <!-- 模块 1-3 保持折叠 -->
+            <div class="menu-group"><div class="menu-trigger"><span>指标监控与预警</span><div class="chevron"></div></div></div>
+            <div class="menu-group"><div class="menu-trigger"><span>产品表现与质量分析</span><div class="chevron"></div></div></div>
+            
+            <!-- 模块 4: 竞品对标分析 (当前展开) -->
+            <div class="menu-group active">
+                <div class="menu-trigger" onclick="this.parentElement.classList.toggle('active')">
+                    <span>竞品对标分析</span><div class="chevron"></div>
+                </div>
+                <div class="sub-menu">
+                    <div class="sub-item active" id="menu-f11">竞品基础参数对标</div>
+                    <div class="sub-item" id="menu-f12">竞品属性表现差异分析</div>
+                </div>
+            </div>
+            
+            <div class="menu-group"><div class="menu-trigger"><span>决策辅助</span><div class="chevron"></div></div></div>
+        </nav>
+    </aside>
+
+    <main class="main">
+        <header class="header">
+            <div class="breadcrumb">竞品对标分析 / <span class="current" id="crumb">竞品基础参数对标</span></div>
+            <div class="lang-control">🌐 中文 (简体)</div>
+        </header>
+
+        <!-- 顶部筛选器 (Requirement 1) -->
+        <div class="filter-bar">
+            <div class="filter-item"><label>产品类别</label><select class="filter-select"><option>Television</option></select></div>
+            <div class="filter-item"><label>国家/地区</label><select class="filter-select"><option>United States</option></select></div>
+            <div class="filter-item"><label>产品型号</label><select class="filter-select"><option>High-end MiniLED</option></select></div>
+            <div class="filter-item"><label>渠道</label><select class="filter-select"><option>Amazon.com</option></select></div>
+            <div class="filter-item"><label>评论时间</label><select class="filter-select"><option>Last 6 Months</option></select></div>
+        </div>
+
+        <!-- 功能点滑块 (Requirement: 滑动切换交互) -->
+        <div class="toggle-container">
+            <div class="segmented-control">
+                <div class="slider" id="slider"></div>
+                <div class="segment active" onclick="switchTab(0)">基础参数对标</div>
+                <div class="segment" onclick="switchTab(1)">属性表现差异</div>
+            </div>
+        </div>
+
+        <section class="viewport">
+            <div class="comp-card">
+                <table class="comp-table">
+                    <thead>
+                        <tr>
+                            <th class="row-header">对标维度</th>
+                            <!-- 竞品 1: Hisense (Requirement 3) -->
+                            <th class="product-info-cell">
+                                <div style="font-weight: 700;">Hisense U7K</div>
+                                <div style="font-size: 11px; color: var(--text-secondary);">B0C7S1N...</div>
+                                <div class="star-rating">★★★★☆ 4.6</div>
+                            </th>
+                            <!-- 竞品 2: Samsung -->
+                            <th class="product-info-cell">
+                                <div style="font-weight: 700;">Samsung QN90C</div>
+                                <div style="font-size: 11px; color: var(--text-secondary);">B0BYPLD...</div>
+                                <div class="star-rating">★★★★☆ 4.5</div>
+                            </th>
+                            <!-- 竞品 3: TCL -->
+                            <th class="product-info-cell">
+                                <div style="font-weight: 700;">TCL QM8</div>
+                                <div style="font-size: 11px; color: var(--text-secondary);">B0C1J5T...</div>
+                                <div class="star-rating">★★★★☆ 4.7</div>
+                            </th>
+                        </tr>
+                    </thead>
+                    
+                    <!-- 基础参数模块 (F11) -->
+                    <tbody id="specs-body">
+                        <tr><td class="row-header">价格 (Price)</td><td>$799.99</td><td>$1,297.99</td><td>$899.99</td></tr>
+                        <tr><td class="row-header">上架时间 (Launch)</td><td>2023-05-15</td><td>2023-03-20</td><td>2023-05-01</td></tr>
+                        <tr><td class="row-header">累计评论数</td><td>2,451</td><td>1,892</td><td>3,120</td></tr>
+                        <tr><td class="row-header">分区控光 (Dimming)</td><td>1000+ Zones</td><td>700+ Zones</td><td>2000+ Zones</td></tr>
+                        <tr><td class="row-header">峰值亮度 (Peak)</td><td>1500 nits</td><td>2000 nits</td><td>2000 nits</td></tr>
+                        <tr><td class="row-header">刷新率 (Refresh)</td><td>144Hz</td><td>120Hz</td><td>144Hz</td></tr>
+                    </tbody>
+
+                    <!-- 属性表现模块 (F12) - 初始隐藏 -->
+                    <tbody id="attr-body" style="display: none;">
+                        <tr><td colspan="4" class="section-divider">👍 正向体验对标 (Positive Viewpoints)</td></tr>
+                        <tr>
+                            <td class="row-header">画质满意度 (PQ)</td>
+                            <td><div class="tag-box">HDR Clarity <div class="tag-bar-bg"><div class="tag-bar-pos" style="width:85%"></div></div> 85%</div></td>
+                            <td><div class="tag-box">Color Punch <div class="tag-bar-bg"><div class="tag-bar-pos" style="width:92%"></div></div> 92%</div></td>
+                            <td><div class="tag-box">Black Levels <div class="tag-bar-bg"><div class="tag-bar-pos" style="width:88%"></div></div> 88%</div></td>
+                        </tr>
+                        <tr>
+                            <td class="row-header">游戏性能 (Gaming)</td>
+                            <td><div class="tag-box">VRR Stability <div class="tag-bar-bg"><div class="tag-bar-pos" style="width:82%"></div></div> 82%</div></td>
+                            <td><div class="tag-box">Input Lag <div class="tag-bar-bg"><div class="tag-bar-pos" style="width:95%"></div></div> 95%</div></td>
+                            <td><div class="tag-box">ALLM Support <div class="tag-bar-bg"><div class="tag-bar-pos" style="width:86%"></div></div> 86%</div></td>
+                        </tr>
+                        <tr>
+                            <td class="row-header">系统流畅度 (OS)</td>
+                            <td><div class="tag-box">Google TV UI <div class="tag-bar-bg"><div class="tag-bar-pos" style="width:78%"></div></div> 78%</div></td>
+                            <td><div class="tag-box">Tizen Apps <div class="tag-bar-bg"><div class="tag-bar-pos" style="width:84%"></div></div> 84%</div></td>
+                            <td><div class="tag-box">Fast Boot <div class="tag-bar-bg"><div class="tag-bar-pos" style="width:72%"></div></div> 72%</div></td>
+                        </tr>
+                        <tr><td colspan="4" class="section-divider">👎 负向痛点对标 (Negative Viewpoints)</td></tr>
+                        <tr>
+                            <td class="row-header">光晕/溢光 (Blooming)</td>
+                            <td><div class="tag-box">Subtle <div class="tag-bar-bg"><div class="tag-bar-neg" style="width:12%"></div></div> 12%</div></td>
+                            <td><div class="tag-box">Visible <div class="tag-bar-bg"><div class="tag-bar-neg" style="width:18%"></div></div> 18%</div></td>
+                            <td><div class="tag-box">Strong Zone Control <div class="tag-bar-bg"><div class="tag-bar-neg" style="width:5%"></div></div> 5%</div></td>
+                        </tr>
+                        <tr>
+                            <td class="row-header">音效质量 (Audio)</td>
+                            <td><div class="tag-box">Thin Bass <div class="tag-bar-bg"><div class="tag-bar-neg" style="width:25%"></div></div> 25%</div></td>
+                            <td><div class="tag-box">Muffled <div class="tag-bar-bg"><div class="tag-bar-neg" style="width:22%"></div></div> 22%</div></td>
+                            <td><div class="tag-box">Distortion <div class="tag-bar-bg"><div class="tag-bar-neg" style="width:30%"></div></div> 30%</div></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+</div>
+
+<script>
+    function switchTab(index) {
+        const slider = document.getElementById('slider');
+        const segments = document.querySelectorAll('.segment');
+        const specsBody = document.getElementById('specs-body');
+        const attrBody = document.getElementById('attr-body');
+        const crumb = document.getElementById('crumb');
+        const f11Menu = document.getElementById('menu-f11');
+        const f12Menu = document.getElementById('menu-f12');
+
+        // 滑块移动逻辑
+        slider.style.left = (index * 218 + 2) + 'px';
+        
+        // 状态更新
+        segments.forEach(s => s.classList.remove('active'));
+        segments[index].classList.add('active');
+
+        if (index === 0) {
+            specsBody.style.display = 'table-row-group';
+            attrBody.style.display = 'none';
+            crumb.innerText = "竞品基础参数对标";
+            f11Menu.classList.add('active');
+            f12Menu.classList.remove('active');
+        } else {
+            specsBody.style.display = 'none';
+            attrBody.style.display = 'table-row-group';
+            crumb.innerText = "竞品属性表现差异分析";
+            f11Menu.classList.remove('active');
+            f12Menu.classList.add('active');
+        }
+    }
+</script>
+
+</body>
+</html>

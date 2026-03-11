@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>异常指标告警配置 - 海外VOC用户声音洞察平台</title>
+    <style>
+        /* 核心变量定义 */
+        :root {
+            --hisense-color: #00AAA6;
+            --apple-bg: #f5f5f7;
+            --sidebar-color: #ffffff;
+            --text-primary: #1d1d1f;
+            --text-secondary: #86868b;
+            --border-color: #d2d2d7;
+            --success-color: #34c759;
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        body, html {
+            margin: 0; padding: 0; height: 100%;
+            font-family: -apple-system, "SF Pro SC", "PingFang SC", "Helvetica Neue", sans-serif;
+            background-color: var(--apple-bg);
+            color: var(--text-primary);
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .layout { display: flex; height: 100vh; }
+
+        /* --- 侧边栏设计 --- */
+        .sidebar {
+            width: 260px;
+            background-color: var(--sidebar-color);
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            z-index: 100;
+        }
+
+        /* 【仅修改此处：标题样式优化】 */
+        .brand-header {
+            padding: 32px 24px;
+            display: flex;
+            flex-direction: column;
+            border-bottom: 1px solid #f2f2f2;
+        }
+
+        .brand-main-title {
+            font-size: 22px;
+            font-weight: 700;
+            color: var(--hisense-color);
+            line-height: 1.1;
+            letter-spacing: -0.5px;
+        }
+
+        .brand-sub-title {
+            font-size: 13px;
+            font-weight: 400;
+            color: var(--text-secondary);
+            margin-top: 6px;
+            letter-spacing: 1px;
+        }
+
+        .nav-container { flex: 1; padding: 20px 12px; overflow-y: auto; }
+
+        /* 菜单交互 */
+        .menu-group { margin-bottom: 8px; }
+        .menu-trigger {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 12px 16px; border-radius: 10px; cursor: pointer;
+            font-size: 14px; font-weight: 500; transition: var(--transition);
+        }
+        .menu-trigger:hover { background-color: #f5f5f7; }
+
+        .chevron {
+            width: 8px; height: 8px;
+            border-right: 1.5px solid var(--text-secondary);
+            border-bottom: 1.5px solid var(--text-secondary);
+            transform: rotate(-45deg); transition: var(--transition);
+            margin-right: 4px;
+        }
+        .menu-group.active .chevron { transform: rotate(45deg); }
+
+        .sub-menu { max-height: 0; overflow: hidden; transition: var(--transition); padding-left: 8px; }
+        .menu-group.active .sub-menu { max-height: 500px; margin-top: 4px; }
+
+        .sub-item {
+            padding: 10px 16px 10px 32px; font-size: 13px; color: var(--text-secondary);
+            border-radius: 8px; cursor: pointer; transition: var(--transition);
+        }
+        .sub-item:hover { color: var(--hisense-color); background-color: rgba(0, 170, 166, 0.05); }
+        .sub-item.active { color: var(--hisense-color); background-color: rgba(0, 170, 166, 0.08); font-weight: 600; }
+
+        /* --- 主内容区 --- */
+        .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+        .header {
+            height: 64px; background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(20px); border-bottom: 1px solid var(--border-color);
+            display: flex; justify-content: space-between; align-items: center; padding: 0 32px;
+        }
+
+        .breadcrumb { font-size: 13px; color: var(--text-secondary); }
+        .breadcrumb span.current { color: var(--text-primary); font-weight: 600; margin-left: 4px; }
+        .breadcrumb i { margin: 0 8px; font-style: normal; opacity: 0.5; }
+
+        .lang-control {
+            display: flex; align-items: center; font-size: 12px; color: var(--text-secondary);
+            cursor: pointer; padding: 6px 12px; border-radius: 20px; border: 1px solid var(--border-color);
+        }
+
+        /* 业务操作栏 */
+        .action-bar { padding: 24px 32px; display: flex; justify-content: space-between; align-items: center; }
+        .btn-primary {
+            background: var(--hisense-color); color: #fff; border: none;
+            padding: 10px 24px; border-radius: 8px; font-weight: 600;
+            cursor: pointer; font-size: 14px; transition: 0.2s;
+        }
+        .btn-primary:hover { opacity: 0.9; transform: translateY(-1px); }
+
+        /* 规则列表表格数据保持不动 */
+        .viewport { padding: 0 32px 32px; overflow-y: auto; }
+        .rule-card { background: #fff; border-radius: 12px; border: 1px solid var(--border-color); overflow: hidden; }
+        .rule-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        .rule-table th { text-align: left; padding: 16px; background: #fafafa; border-bottom: 1px solid var(--border-color); color: var(--text-secondary); }
+        .rule-table td { padding: 16px; border-bottom: 1px solid #f2f2f2; }
+        
+        .status-tag { padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; }
+        .status-active { background: rgba(52, 199, 89, 0.1); color: var(--success-color); }
+
+        /* 弹窗样式 */
+        .modal-overlay {
+            position: fixed; top:0; left:0; width:100%; height:100%;
+            background: rgba(0,0,0,0.4); backdrop-filter: blur(4px);
+            display: none; justify-content: center; align-items: center; z-index: 1000;
+        }
+        .modal { background: #fff; width: 560px; border-radius: 20px; padding: 32px; box-shadow: 0 20px 40px rgba(0,0,0,0.2); }
+        .modal-title { font-size: 20px; font-weight: 600; margin-bottom: 24px; }
+        .form-item { margin-bottom: 20px; }
+        .form-item label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 8px; color: var(--text-secondary); }
+        .form-input { width: 100%; padding: 12px; border: 1px solid var(--border-color); border-radius: 8px; box-sizing: border-box; font-size: 14px; outline: none; }
+        .logic-group { display: flex; gap: 10px; }
+    </style>
+</head>
+<body>
+
+<div class="layout">
+    <aside class="sidebar">
+        <!-- 【仅修改此处：按照主副标题结构优化】 -->
+        <div class="brand-header">
+            <div class="brand-main-title">海外VOC</div>
+            <div class="brand-sub-title">用户声音洞察平台</div>
+        </div>
+        
+        <nav class="nav-container">
+            <div class="menu-group active" id="group-1">
+                <div class="menu-trigger" onclick="toggleGroup('group-1')">
+                    <span>指标监控与预警</span>
+                    <div class="chevron"></div>
+                </div>
+                <div class="sub-menu">
+                    <div class="sub-item">多维核心指标看板</div>
+                    <div class="sub-item active">异常指标告警配置</div>
+                    <div class="sub-item">多维参数筛选工具</div>
+                </div>
+            </div>
+
+            <div class="menu-group" id="group-2">
+                <div class="menu-trigger" onclick="toggleGroup('group-2')">
+                    <span>产品表现与质量分析</span>
+                    <div class="chevron"></div>
+                </div>
+                <div class="sub-menu">
+                    <div class="sub-item">评分权重关联模型</div>
+                    <div class="sub-item">属性维度情感分析</div>
+                    <div class="sub-item">反馈原因结构化下钻</div>
+                </div>
+            </div>
+
+            <div class="menu-group" id="group-3">
+                <div class="menu-trigger" onclick="toggleGroup('group-3')">
+                    <span>竞品对标分析</span>
+                    <div class="chevron"></div>
+                </div>
+                <div class="sub-menu">
+                    <div class="sub-item">竞品基础参数对标</div>
+                    <div class="sub-item">竞品属性表现差异分析</div>
+                </div>
+            </div>
+
+            <div class="menu-group" id="group-system">
+                <div class="menu-trigger" onclick="toggleGroup('group-system')">
+                    <span>决策辅助</span>
+                    <div class="chevron"></div>
+                </div>
+             
+            </div>
+        </nav>
+    </aside>
+
+    <main class="main">
+        <header class="header">
+            <div class="breadcrumb">
+                指标监控与预警 <i>/</i> <span class="current">异常指标告警配置</span>
+            </div>
+            <div class="lang-control">🌐 中文 (简体)</div>
+        </header>
+
+        <div class="action-bar">
+            <div style="font-size: 18px; font-weight: 600;">监控规则列表</div>
+            <button class="btn-primary" onclick="openModal()">+ 新建告警规则</button>
+        </div>
+
+        <!-- 数据保持不动 -->
+        <section class="viewport">
+            <div class="rule-card">
+                <table class="rule-table">
+                    <thead>
+                        <tr>
+                            <th>规则名称</th>
+                            <th>监控对象</th>
+                            <th>触发条件</th>
+                            <th>接收人</th>
+                            <th>当前状态</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><b>美国区R6电视星级监控</b></td>
+                            <td>Hisense TV - R6 Series (US)</td>
+                            <td>Star Rating < 3.8</td>
+                            <td>global_mkt@hisense.com</td>
+                            <td><span class="status-tag status-active">监控中</span></td>
+                            <td style="color: var(--hisense-color); cursor:pointer;">详情</td>
+                        </tr>
+                        <tr>
+                            <td><b>马来西亚冰箱差评环比激增</b></td>
+                            <td>Hisense Fridge - BCD (MY)</td>
+                            <td>Neg. Rate 环比 > 15%</td>
+                            <td>qa_center@hisense.com</td>
+                            <td><span class="status-tag status-active">监控中</span></td>
+                            <td style="color: var(--hisense-color); cursor:pointer;">详情</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+</div>
+
+<!-- 弹窗交互逻辑保持不动 -->
+<div class="modal-overlay" id="modalOverlay">
+    <div class="modal">
+        <div class="modal-title">新建告警规则</div>
+        <div class="form-item">
+            <label>规则名称</label>
+            <input type="text" class="form-input" placeholder="输入识别名称">
+        </div>
+        <div class="form-item">
+            <label>监控产品/品线</label>
+            <select class="form-input">
+                <option>Hisense R6 Series (United States)</option>
+                <option>Hisense H4 Series (United States)</option>
+                <option>Hisense BCD-450W (Malaysia)</option>
+            </select>
+        </div>
+        <div class="form-item">
+            <label>触发阈值设定</label>
+            <div class="logic-group">
+                <select class="form-input" style="flex:1">
+                    <option>平均星级 (Star Rating)</option>
+                    <option>负向率 (Negative Rate)</option>
+                </select>
+                <select class="form-input" style="flex:0.6">
+                    <option>低于</option>
+                    <option>高于</option>
+                    <option>环比激增</option>
+                </select>
+                <input type="text" class="form-input" style="flex:0.4" placeholder="数值">
+            </div>
+        </div>
+        <div class="form-item">
+            <label>通知邮箱</label>
+            <input type="text" class="form-input" placeholder="多个用分号隔开">
+        </div>
+        <div style="display:flex; gap:12px; margin-top:32px;">
+            <button class="btn-primary" style="flex:1" onclick="closeModal()">保存并启动</button>
+            <button class="btn-primary" style="flex:1; background:#f2f2f2; color:#333;" onclick="closeModal()">取消</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    function toggleGroup(id) { document.getElementById(id).classList.toggle('active'); }
+    function openModal() { document.getElementById('modalOverlay').style.display = 'flex'; }
+    function closeModal() { document.getElementById('modalOverlay').style.display = 'none'; }
+    
+    document.addEventListener('DOMContentLoaded', () => {
+        document.getElementById('group-1').classList.add('active');
+    });
+</script>
+
+</body>
+</html>

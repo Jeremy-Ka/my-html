@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>产品体验归因分析 - 海外VOC用户声音洞察平台</title>
+    <style>
+        :root {
+            --hisense-color: #00AAA6;
+            --apple-bg: #f5f5f7;
+            --sidebar-color: #ffffff;
+            --text-primary: #1d1d1f;
+            --text-secondary: #86868b;
+            --border-color: #d2d2d7;
+            --pos-color: #34c759;
+            --neg-color: #ff3b30;
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        body, html {
+            margin: 0; padding: 0; height: 100%;
+            font-family: -apple-system, "SF Pro SC", "PingFang SC", sans-serif;
+            background-color: var(--apple-bg); color: var(--text-primary);
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .layout { display: flex; height: 100vh; }
+
+        /* --- 侧边栏 --- */
+        .sidebar { width: 260px; background: var(--sidebar-color); border-right: 1px solid var(--border-color); display: flex; flex-direction: column; flex-shrink: 0; }
+        .brand-header { padding: 32px 24px; display: flex; flex-direction: column; border-bottom: 1px solid #f2f2f2; }
+        .brand-main-title { font-size: 22px; font-weight: 700; color: var(--hisense-color); line-height: 1.1; }
+        .brand-sub-title { font-size: 13px; color: var(--text-secondary); margin-top: 6px; }
+
+        .nav-container { flex: 1; padding: 20px 12px; overflow-y: auto; }
+        .menu-group { margin-bottom: 8px; }
+        .menu-trigger { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-radius: 10px; cursor: pointer; font-size: 14px; font-weight: 500; }
+        .chevron { width: 8px; height: 8px; border-right: 1.5px solid var(--text-secondary); border-bottom: 1.5px solid var(--text-secondary); transform: rotate(-45deg); transition: var(--transition); }
+        .active .chevron { transform: rotate(45deg); }
+        .sub-menu { max-height: 0; overflow: hidden; transition: var(--transition); padding-left: 8px; }
+        .active .sub-menu { max-height: 500px; margin-top: 4px; }
+        .sub-item { padding: 10px 16px 10px 32px; font-size: 13px; color: var(--text-secondary); border-radius: 8px; cursor: pointer; }
+        .sub-item.active { color: var(--hisense-color); background: rgba(0, 170, 166, 0.08); font-weight: 600; }
+
+        /* --- 主内容区 --- */
+        .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+        .header { height: 64px; background: rgba(255, 255, 255, 0.8); backdrop-filter: blur(20px); border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; padding: 0 32px; flex-shrink: 0; }
+        .breadcrumb { font-size: 13px; color: var(--text-secondary); }
+
+        /* --- 顶部筛选器组件 (Requirement 1) --- */
+        .filter-bar { background: #fff; padding: 16px 32px; border-bottom: 1px solid var(--border-color); display: flex; flex-wrap: wrap; gap: 12px; }
+        .filter-item { display: flex; flex-direction: column; gap: 4px; }
+        .filter-item label { font-size: 11px; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; }
+        .filter-select { padding: 6px 10px; border-radius: 6px; border: 1px solid var(--border-color); font-size: 12px; background: #fff; outline: none; min-width: 140px; }
+
+        /* --- 交互切换区 --- */
+        .control-bar { padding: 20px 32px; display: flex; justify-content: space-between; align-items: center; }
+        .view-toggle { background: #e5e5e7; padding: 3px; border-radius: 10px; display: flex; }
+        .toggle-btn { padding: 6px 16px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; border: none; transition: 0.2s; }
+        .toggle-btn.active-pos { background: var(--pos-color); color: #fff; }
+        .toggle-btn.active-neg { background: var(--neg-color); color: #fff; }
+        .toggle-btn.inactive { background: transparent; color: var(--text-secondary); }
+
+        /* --- 数据展示区 --- */
+        .viewport { flex: 1; padding: 0 32px 32px; overflow-y: auto; }
+        .card { background: #fff; border-radius: 16px; border: 1px solid var(--border-color); overflow: hidden; }
+        .table-header { display: flex; background: #fafafa; border-bottom: 1px solid var(--border-color); padding: 12px 24px; font-size: 11px; font-weight: 600; color: var(--text-secondary); }
+        .col-vp { width: 22%; }
+        .col-stats { width: 20%; }
+        .col-reason { width: 58%; }
+
+        .row { display: flex; padding: 16px 24px; border-bottom: 1px solid #f2f2f2; align-items: center; transition: 0.2s; }
+        .row:hover { background-color: #fbfbfb; }
+        .vp-name { font-size: 13px; font-weight: 600; }
+        .bar-wrap { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--text-secondary); width: 100%; }
+        .bar-bg { flex: 1; height: 6px; background: #f0f0f2; border-radius: 3px; overflow: hidden; }
+        .bar-fill { height: 100%; }
+        .reason-text { font-size: 13px; line-height: 1.5; color: var(--text-secondary); padding-left: 20px; border-left: 1px solid #eee; }
+    </style>
+</head>
+<body>
+
+<div class="layout">
+    <aside class="sidebar">
+        <div class="brand-header">
+            <div class="brand-main-title">海外VOC</div>
+            <div class="brand-sub-title">用户声音洞察平台</div>
+        </div>
+        <nav class="nav-container">
+            <div class="menu-group">
+                <div class="menu-trigger" onclick="this.parentElement.classList.toggle('active')">
+                    <span>指标监控与预警</span><div class="chevron"></div>
+                </div>
+                <div class="sub-menu">
+                    <div class="sub-item">多维核心指标看板</div>
+                    <div class="sub-item">异常指标告警配置</div>
+                    <div class="sub-item">多维参数筛选工具</div>
+                </div>
+            </div>
+            <div class="menu-group active">
+                <div class="menu-trigger" onclick="this.parentElement.classList.toggle('active')">
+                    <span>产品表现与质量分析</span><div class="chevron"></div>
+                </div>
+                <div class="sub-menu">
+                    <div class="sub-item">评分权重关联模型</div>
+                    <div class="sub-item active">产品体验归因分析</div>
+                    <div class="sub-item">潜在需求缺口提取</div>
+                </div>
+            </div>
+            <div class="menu-group"><div class="menu-trigger"><span>竞品对标分析</span><div class="chevron"></div></div></div>
+            <div class="menu-group"><div class="menu-trigger"><span>决策辅助</span><div class="chevron"></div></div></div>
+        </nav>
+    </aside>
+
+    <main class="main">
+        <header class="header">
+            <div class="breadcrumb">产品表现与质量分析 / <span class="current" id="crumbTitle">产品体验归因分析 (Positive)</span></div>
+            <div class="lang-control">🌐 中文 (简体)</div>
+        </header>
+
+        <!-- 顶部筛选器组 (Requirement 1) -->
+        <div class="filter-bar">
+            <div class="filter-item">
+                <label>产品类别</label>
+                <select class="filter-select"><option>Television</option><option>Refrigerator</option></select>
+            </div>
+            <div class="filter-item">
+                <label>国家/地区</label>
+                <select class="filter-select"><option>United States</option><option>United Kingdom</option></select>
+            </div>
+            <div class="filter-item">
+                <label>产品型号</label>
+                <select class="filter-select"><option>R6 Series</option><option>H4 Series</option></select>
+            </div>
+            <div class="filter-item">
+                <label>渠道</label>
+                <select class="filter-select"><option>Amazon.com</option><option>Bestbuy.com</option></select>
+            </div>
+            <div class="filter-item">
+                <label>评论时间</label>
+                <select class="filter-select"><option>Last Month</option><option>Last Quarter</option></select>
+            </div>
+        </div>
+
+        <div class="control-bar">
+            <div style="font-weight: 600; font-size: 14px;">分析维度透视</div>
+            <div class="view-toggle">
+                <button class="toggle-btn active-pos" id="btnPos" onclick="switchView('pos')">正向观点 (Positive)</button>
+                <button class="toggle-btn inactive" id="btnNeg" onclick="switchView('neg')">负向观点 (Negative)</button>
+            </div>
+        </div>
+
+        <section class="viewport">
+            <div class="card">
+                <div class="table-header">
+                    <div class="col-vp" id="headerView">正向观点维度</div>
+                    <div class="col-stats">提及占比与频次</div>
+                    <div class="col-reason">结构化归因解析 (Structured Attribution)</div>
+                </div>
+                <div id="tableBody">
+                    <!-- 内容由 JS 渲染以支持多样本填充 -->
+                </div>
+            </div>
+        </section>
+    </main>
+</div>
+
+<script>
+    // 扩展后的样本数据 (Requirement 2: 填充页面)
+    const dataPos = [
+        { vp: "Great Sound Quality", rate: "32.7%", num: "1,912", reason: "Customers have found the sound quality to be good for their needs, consistent with high-quality sound and volume [3]." },
+        { vp: "Good Noise Cancellation", rate: "17.1%", num: "1,003", reason: "Users report that noise cancellation is effective and incredible, blocking out external noise for immersion [3]." },
+        { vp: "Fast Charging", rate: "16.3%", num: "953", reason: "Strong power delivery and impressive charging time speed compared to expectations [3]." },
+        { vp: "Comfortable", rate: "15.4%", num: "902", reason: "The product has been reported as comfortable for long-term use, having a snug fit [3]." },
+        { vp: "High Quality Construction", rate: "13.8%", num: "810", reason: "Praised for high quality materials and durability, feeling well-made [3]." },
+        { vp: "Long Battery Life", rate: "9.3%", num: "544", reason: "Appreciation for the long-lasting battery, providing extended use without frequent charging [3]." },
+        { vp: "Good Value For Price", rate: "8.4%", num: "492", reason: "Customers find the headphones worth the price, offering secure fit and value [3]." },
+        { vp: "Ease Of Use", rate: "6.5%", num: "382", reason: "Easy to pair with devices, simple to connect and clean, convenient for daily use [3]." }
+    ];
+
+    const dataNeg = [
+        { vp: "Poor Sound Quality", rate: "28.4%", num: "825", reason: "Reports of inconsistent volume, mediocre sound quality, and suppressed midrange in headphones [2]." },
+        { vp: "Stopped Working", rate: "13.9%", num: "405", reason: "Reports of device stopping quickly, either dying after short use or breaking at the charging port [2]." },
+        { vp: "Uncomfortable", rate: "12.7%", num: "369", reason: "Reported to be uncomfortable for sensitive ears, feeling too tight for extended use [2]." },
+        { vp: "Slow Charging", rate: "9.0%", num: "262", reason: "Intermittent charging reported, taking much longer to charge than expected [2]." },
+        { vp: "Poor Design", rate: "7.2%", num: "210", reason: "Criticized for charging position sensitivity and awkward size for outlets [2]." },
+        { vp: "Connection Problems", rate: "6.7%", num: "194", reason: "Unreliable connections, sound sync issues, and frequent disconnecting shortly after use [2]." },
+        { vp: "Short Battery Life", rate: "6.6%", num: "192", reason: "Battery failure and inconsistent life, with some suspecting a used product [2]." },
+        { vp: "Defective Port", rate: "5.7%", num: "167", reason: "One of the ports not working or not charging properly, causing reliability issues [2]." }
+    ];
+
+    function render(data, isPos) {
+        const color = isPos ? 'var(--pos-color)' : 'var(--neg-color)';
+        const html = data.map(item => `
+            <div class="row">
+                <div class="col-vp vp-name">${item.vp}</div>
+                <div class="col-stats">
+                    <div class="bar-wrap">
+                        <div class="bar-bg"><div class="bar-fill" style="width:${item.rate}; background:${color}"></div></div>
+                        <span>${item.rate} (${item.num})</span>
+                    </div>
+                </div>
+                <div class="col-reason"><div class="reason-text">${item.reason}</div></div>
+            </div>
+        `).join('');
+        document.getElementById('tableBody').innerHTML = html;
+    }
+
+    function switchView(type) {
+        const isPos = type === 'pos';
+        document.getElementById('btnPos').className = isPos ? 'toggle-btn active-pos' : 'toggle-btn inactive';
+        document.getElementById('btnNeg').className = isPos ? 'toggle-btn inactive' : 'toggle-btn active-neg';
+        document.getElementById('crumbTitle').innerText = isPos ? '产品体验归因分析 (Positive)' : '产品体验归因分析 (Negative)';
+        document.getElementById('headerView').innerText = isPos ? '正向观点维度' : '负向观点维度';
+        render(isPos ? dataPos : dataNeg, isPos);
+    }
+
+    // Init
+    window.onload = () => switchView('pos');
+</script>
+
+</body>
+</html>
